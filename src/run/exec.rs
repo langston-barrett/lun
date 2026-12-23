@@ -1,7 +1,6 @@
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Write};
 use std::num::NonZeroUsize;
-use std::os::unix::process::ExitStatusExt as _;
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -15,6 +14,7 @@ use tracing::{debug, error, trace};
 
 use crate::cache;
 use crate::cache::CacheWriter;
+use crate::config::Args;
 use crate::file;
 use crate::progress::{Format, Progress};
 use crate::run::{batch, cmd, report};
@@ -121,6 +121,13 @@ fn exec_batch(
     drop(tx.send(report::Event::Start {
         batch: rep_batch.clone(),
     }));
+    if is_gone(&batch.cmd) {
+        debug!("skipping, file is gone: {cmd_str}");
+        drop(tx.send(report::Event::Done { batch: rep_batch }));
+        remaining.fetch_sub(1, Ordering::Relaxed);
+        // Nothing was checked, so there is nothing to cache.
+        return Ok((true, Vec::new()));
+    }
     let result = run(c, &cmd_str, no_capture, remaining, tx)?;
     let success = result.status.success();
 
@@ -143,6 +150,13 @@ fn exec_batch(
     Ok((success, hashes))
 }
 
+/// Whether the only file passed to the command no longer exists. Avoids running
+/// on very short-lived files (e.g., editor backups).
+fn is_gone(cmd: &cmd::Command) -> bool {
+    cmd.tool.args != Args::None
+        && matches!(cmd.files.as_slice(), [f] if matches!(f.path.try_exists(), Ok(false)))
+}
+
 struct RunResult {
     status: process::ExitStatus,
     /// Output to display on failure (only populated when capturing and command failed)
@@ -161,14 +175,6 @@ fn run(
     c.env("FORCE_COLOR", "1");
     // https://bixense.com/clicolors/
     c.env("CLICOLOR_FORCE", "1");
-    // Avoid running on very short-lived files (e.g., editor backups)
-    #[allow(clippy::unwrap_used)]
-    if c.get_args().len() == 1 && !Path::new(c.get_args().next().unwrap()).exists() {
-        return Ok(RunResult {
-            status: process::ExitStatus::from_raw(0),
-            failure_output: None,
-        });
-    }
     if no_capture {
         let status = c
             .status()
