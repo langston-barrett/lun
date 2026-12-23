@@ -12,6 +12,7 @@
 ### Fixed
 
 - Run commands that have exactly one argument, even if it isn't a file
+- Don't read a cache that another run has only half written
 
 ## [0.13.0] - 2026-02-26
 

@@ -271,7 +271,12 @@ impl CacheWriter for HashCache {
 
     fn flush(&mut self) -> Result<bool> {
         let (content, cache_full) = self.serialize();
-        fs::write(&self.file, content)
+        // Replace the file as a whole, so that no other run reads half of it.
+        let tmp = self
+            .file
+            .with_added_extension(format!("{}.tmp", std::process::id()));
+        fs::write(&tmp, content)
+            .and_then(|()| fs::rename(&tmp, &self.file))
             .with_context(|| format!("Failed to write cache file: {}", self.file.display()))?;
         Ok(cache_full)
     }
