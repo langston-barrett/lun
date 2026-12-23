@@ -44,6 +44,12 @@ pub(crate) fn exec(
     debug!("Running ninja -f {}", ninja_file.display());
 
     let builddir = cache_dir.join("ninja");
+    // Ninja doesn't know the inputs of a command, so it would take the output of
+    // an earlier run to mean that there is nothing to do.
+    if builddir.exists() {
+        fs::remove_dir_all(&builddir)
+            .with_context(|| format!("Failed to remove builddir: {}", builddir.display()))?;
+    }
     fs::create_dir_all(&builddir)
         .with_context(|| format!("Failed to create builddir: {}", builddir.display()))?;
 

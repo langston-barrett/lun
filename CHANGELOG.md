@@ -9,6 +9,10 @@
 - Add `clang-format` to known formatters
 - Add `clang-tidy` to known linters
 
+### Fixed
+
+- Run a command again with `--ninja` if its files changed
+
 ## [0.13.0] - 2026-02-26
 
 [0.13.0]: https://github.com/langston-barrett/lun/releases/tag/v0.13.0

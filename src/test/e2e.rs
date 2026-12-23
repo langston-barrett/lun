@@ -549,6 +549,17 @@ fn format_cache() {
 }
 
 #[test]
+fn ninja_rerun() {
+    let ninja = std::process::Command::new("ninja")
+        .arg("--version")
+        .output();
+    if ninja.is_err() {
+        return; // not installed
+    }
+    test_file("ninja-rerun");
+}
+
+#[test]
 fn all_e2e_files_have_tests() {
     // Read the e2e.rs source to find all test_file("...") calls
     let source = fs::read_to_string("src/test/e2e.rs").expect("Failed to read e2e.rs");
