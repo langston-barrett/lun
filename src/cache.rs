@@ -200,7 +200,7 @@ impl HashCache {
         assert_eq!(contents.len() % RECORD_SIZE, 0); // cache_ok
         self.hashes.reserve(contents.len() / RECORD_SIZE);
         #[allow(clippy::unwrap_used)]
-        for chunk in contents.chunks_exact(RECORD_SIZE) {
+        for chunk in contents.as_chunks::<RECORD_SIZE>().0 {
             let counter = u16::from_le_bytes(chunk[0..size_of::<u16>()].try_into().unwrap());
             let hash_value = u128::from_le_bytes(
                 chunk[size_of::<u16>()..size_of::<u16>() + size_of::<KeyHash>()]

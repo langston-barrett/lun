@@ -7,7 +7,7 @@ import sys
 import webbrowser
 from argparse import ArgumentParser
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 
@@ -89,7 +89,7 @@ def update_changelog(
 ) -> None:
     """Update CHANGELOG.md: replace '## next' with version header and add link."""
     content = changelog_path.read_text()
-    today = datetime.now(tz=timezone.utc).date().isoformat()
+    today = datetime.now(tz=UTC).date().isoformat()
     version_header = f"## [{new_version}] - {today}"
     link = f"[{new_version}]: https://github.com/langston-barrett/{project_name}/releases/tag/v{new_version}"
 
