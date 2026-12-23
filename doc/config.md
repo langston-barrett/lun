@@ -29,7 +29,7 @@ Each linter is defined in a `[[linter]]` table array.
 
 - `name` (string, optional): Display name for the linter. If not specified, uses the command.
 - `cmd` (string, required): Command to run for the linter.
-- `files` (array of strings, required): Glob pattern(s) matching files that this linter should process.
+- `files` (array of strings or table, required): Glob pattern(s) matching files that this linter should process, or a command that prints them (see [below](#files-from-a-command)).
 - `ignore` (array of strings, default: `[]`): Glob pattern(s) matching files that this linter should ignore.
 - `args` (string, default: `"many"`): How file paths are passed as command-line arguments:
 
@@ -51,7 +51,7 @@ Each formatter is defined in a `[[formatter]]` table array.
 
 - `name` (string, optional): Display name for the formatter. If not specified, uses the command.
 - `cmd` (string, required): Command to run for the formatter.
-- `files` (array of strings, required): Glob pattern(s) matching files that this formatter should process.
+- `files` (array of strings or table, required): Glob pattern(s) matching files that this formatter should process, or a command that prints them (see [below](#files-from-a-command)).
 - `ignore` (array of strings, default: `[]`): Glob pattern(s) matching files that this formatter should ignore.
 - `args` (string, default: `"many"`): How file paths are passed as command-line arguments:
 
@@ -66,6 +66,34 @@ Each formatter is defined in a `[[formatter]]` table array.
 - `configs` (array of strings, default: `[]`): Paths to configuration files that affect formatter behavior. Changes to these files invalidate the cache.
 - `cd` (string, optional): Working directory for the formatter.
 - `check` (string, optional): Command to run in check-only mode (no modifications). If not specified, uses `cmd`.
+
+## Files from a command
+
+`files` can also be the output of a command:
+
+```toml
+[[linter]]
+name = "parser tests"
+cmd = "./scripts/test.py test/parser.py"
+files = { cmd = "./scripts/imports.py test/parser.py" }
+args = "none"
+cache_together = true
+```
+
+The command prints one path per line, or paths separated by NUL bytes. If the
+output contains a NUL byte, newlines are part of the paths. Paths are relative
+to the directory that Lūn is run in, which is also where the command is run.
+Like `cmd`, it is split on whitespace, and not run in a shell.
+
+The command is run each time Lūn is (even with `--dry-run`), so it should be fast. It is an error if it
+fails, or if it prints something that is not a file. If it prints nothing, the
+tool is not run. It may write the files that it prints, but not the tool's
+`configs`.
+
+The files may be ignored by Git, and may be images, but files matching `ignore`
+are skipped. With `--staged`, `--vcs`, `--only-files`, or `--skip-files`, only
+files that those options select are used; for `--staged` and `--vcs`, that
+excludes files ignored by Git.
 
 ## `[[tool]]`
 
@@ -94,7 +122,7 @@ Available fields (all optional except `name`):
 
 - `name` (string, required): Name of the known tool (e.g., `"cargo clippy"`, `"ruff check"`, `"cargo fmt"`).
 - `cmd` (string, optional): Override the command to run.
-- `files` (array of strings, optional): Override the file patterns.
+- `files` (array of strings or table, optional): Override the file patterns.
 - `ignore` (array of strings, optional): Override the ignore patterns.
 - `args` (string, optional): Override how file paths are passed (`"none"`, `"one"`, `"many"`, or `"all"`).
 - `cache_together` (boolean, optional): Override whether to cache files together.

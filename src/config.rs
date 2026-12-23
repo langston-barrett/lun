@@ -175,12 +175,49 @@ pub(crate) enum Args {
 
 #[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
+pub(crate) struct FilesCmd {
+    pub(crate) cmd: String,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(
+    untagged,
+    expecting = "expected an array of globs or `{ cmd = \"...\" }`"
+)]
+pub(crate) enum Files {
+    Globs(Vec<String>),
+    Cmd(FilesCmd),
+}
+
+impl Default for Files {
+    fn default() -> Self {
+        Files::Globs(Vec::new())
+    }
+}
+
+impl From<Vec<String>> for Files {
+    fn from(globs: Vec<String>) -> Self {
+        Files::Globs(globs)
+    }
+}
+
+impl Files {
+    pub(crate) fn is_empty(&self) -> bool {
+        match self {
+            Files::Globs(globs) => globs.is_empty(),
+            Files::Cmd(_) => false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Tool {
     #[serde(default)]
     #[serde(skip_serializing_if = "default")]
     pub(crate) name: Option<String>,
     pub(crate) cmd: String,
-    pub(crate) files: Vec<String>,
+    pub(crate) files: Files,
     #[serde(default)]
     #[serde(skip_serializing_if = "default")]
     pub(crate) ignore: Vec<String>,
@@ -231,7 +268,7 @@ pub(crate) struct KnownTool {
     pub(crate) cmd: Option<String>,
     #[serde(default)]
     #[serde(skip_serializing_if = "default")]
-    pub(crate) files: Vec<String>,
+    pub(crate) files: Files,
     #[serde(default)]
     #[serde(skip_serializing_if = "default")]
     pub(crate) ignore: Vec<String>,
@@ -372,9 +409,12 @@ fn build_caching(tool: &Tool) -> Result<tool::Caching> {
 fn build_tool_globsets(
     tool: &Tool,
     global_ignore: &[String],
-) -> Result<(GlobSet, Option<GlobSet>)> {
+) -> Result<(tool::Files, Option<GlobSet>)> {
     let tool_name = tool.name.as_ref().unwrap_or(&tool.cmd);
-    let files = build_files_globset(&tool.files, tool_name)?;
+    let files = match &tool.files {
+        Files::Globs(globs) => tool::Files::Globs(build_files_globset(globs, tool_name)?),
+        Files::Cmd(files) => tool::Files::Cmd(files.cmd.clone()),
+    };
     let mut all_ignore = global_ignore.to_vec();
     all_ignore.extend_from_slice(&tool.ignore);
     let ignore = build_ignore_globset(&all_ignore, tool_name)?;

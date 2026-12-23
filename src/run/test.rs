@@ -430,9 +430,11 @@ fn parse_test_file_debug() {
                             tool: Tool {
                                 name: None,
                                 cmd: "lint --",
-                                files: [
-                                    "*.py",
-                                ],
+                                files: Globs(
+                                    [
+                                        "*.py",
+                                    ],
+                                ),
                                 ignore: [],
                                 args: Many,
                                 cache_together: false,
@@ -487,9 +489,11 @@ fn parse_test_file_debug() {
                             tool: Tool {
                                 name: None,
                                 cmd: "lint --some-flag --",
-                                files: [
-                                    "*.py",
-                                ],
+                                files: Globs(
+                                    [
+                                        "*.py",
+                                    ],
+                                ),
                                 ignore: [],
                                 args: Many,
                                 cache_together: false,

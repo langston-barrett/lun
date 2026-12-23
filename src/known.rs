@@ -8,7 +8,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("bash -n")),
                 cmd: "bash -n --".to_string(),
-                files: vec!["*.sh".to_string()],
+                files: vec!["*.sh".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -22,7 +22,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("cargo clippy")),
                 cmd: "cargo clippy --color={{color}} --all-targets -- --deny warnings".to_string(),
-                files: vec!["*.rs".to_string()],
+                files: vec!["*.rs".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::None,
                 cache_together: false,
@@ -36,7 +36,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("cargo test")),
                 cmd: "cargo test --color={{color}} -- --color={{color}}".to_string(),
-                files: vec!["*".to_string()],
+                files: vec!["*".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::None,
                 cache_together: false,
@@ -59,7 +59,8 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
                     "*.hh".to_string(),
                     "*.hpp".to_string(),
                     "*.hxx".to_string(),
-                ],
+                ]
+                .into(),
                 ignore: Vec::new(),
                 args: Args::One,
                 cache_together: false,
@@ -73,7 +74,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("hlint")),
                 cmd: "hlint --".to_string(),
-                files: vec!["*.hs".to_string()],
+                files: vec!["*.hs".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -87,7 +88,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("jq null")),
                 cmd: "jq null --".to_string(),
-                files: vec!["*.json".to_string()],
+                files: vec!["*.json".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -101,7 +102,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("make -n")),
                 cmd: "make -n".to_string(),
-                files: vec!["**/Makefile".to_string(), "*.mk".to_string()],
+                files: vec!["**/Makefile".to_string(), "*.mk".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::None,
                 cache_together: false,
@@ -115,7 +116,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("mdlynx")),
                 cmd: "mdlynx --".to_string(),
-                files: vec!["*.md".to_string()],
+                files: vec!["*.md".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -129,7 +130,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("mypy")),
                 cmd: "mypy --strict --".to_string(),
-                files: vec!["*.py".to_string()],
+                files: vec!["*.py".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -147,7 +148,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some(String::from("ruff check")),
                 cmd: "ruff check --".to_string(),
-                files: vec!["*.py".to_string()],
+                files: vec!["*.py".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -165,7 +166,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some("shellcheck".to_string()),
                 cmd: "shellcheck --color={{color}} --".to_string(),
-                files: vec!["*.sh".to_string()],
+                files: vec!["*.sh".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -179,7 +180,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some("tagref".to_string()),
                 cmd: "tagref check --".to_string(),
-                files: vec!["*".to_string()],
+                files: vec!["*".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::None,
                 cache_together: false,
@@ -193,7 +194,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some("ttlint".to_string()),
                 cmd: "ttlint --".to_string(),
-                files: vec!["*".to_string()],
+                files: vec!["*".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -207,7 +208,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some("ty".to_string()),
                 cmd: "ty check --".to_string(),
-                files: vec!["*.py".to_string()],
+                files: vec!["*.py".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::None,
                 cache_together: false,
@@ -221,7 +222,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some("typos".to_string()),
                 cmd: "typos --".to_string(),
-                files: vec!["*.md".to_string()],
+                files: vec!["*.md".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -239,7 +240,7 @@ pub(crate) fn known_linters() -> Vec<config::Linter> {
             tool: config::Tool {
                 name: Some("zizmor".to_string()),
                 cmd: "zizmor --".to_string(),
-                files: vec![".github/**/*.yml".to_string()],
+                files: vec![".github/**/*.yml".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -258,7 +259,7 @@ pub(crate) fn known_formatters() -> Vec<config::Formatter> {
             tool: config::Tool {
                 name: Some(String::from("cargo fmt")),
                 cmd: "cargo fmt -- --color={{color}} --".to_string(),
-                files: vec!["*.rs".to_string()],
+                files: vec!["*.rs".to_string()].into(),
                 ignore: Vec::new(),
                 // This is usually faster as a batch, Cargo is magic
                 args: Args::None,
@@ -286,7 +287,8 @@ pub(crate) fn known_formatters() -> Vec<config::Formatter> {
                     "*.hh".to_string(),
                     "*.hpp".to_string(),
                     "*.hxx".to_string(),
-                ],
+                ]
+                .into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -303,7 +305,7 @@ pub(crate) fn known_formatters() -> Vec<config::Formatter> {
             tool: config::Tool {
                 name: Some("ruff format".to_string()),
                 cmd: "ruff format --".to_string(),
-                files: vec!["*.py".to_string()],
+                files: vec!["*.py".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,
@@ -317,7 +319,7 @@ pub(crate) fn known_formatters() -> Vec<config::Formatter> {
             tool: config::Tool {
                 name: Some("taplo".to_string()),
                 cmd: "taplo format --".to_string(),
-                files: vec!["*.toml".to_string()],
+                files: vec!["*.toml".to_string()].into(),
                 ignore: Vec::new(),
                 args: Args::Many,
                 cache_together: false,

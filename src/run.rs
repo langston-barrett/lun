@@ -10,13 +10,14 @@ use std::{
 
 use anyhow::{Context, Result};
 use notify::{Config as NotifyConfig, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use tracing::{debug, trace, warn};
+use tracing::{debug, error, trace, warn};
 
 mod batch;
 mod cmd;
 mod collect;
 mod exec;
 mod filter;
+mod list;
 mod ninja;
 mod plan;
 mod report;
@@ -81,6 +82,11 @@ fn filter_tools(
 ) -> Result<Vec<tool::Tool>> {
     let careful = run.careful || config.careful;
     let effective_ignore = config.effective_ignore();
+    // The default ignores are for globs like `*`, not for files listed one by one.
+    let ignore = |tool: &config::Tool| match tool.files {
+        config::Files::Globs(_) => effective_ignore.as_slice(),
+        config::Files::Cmd(_) => config.ignore.as_slice(),
+    };
     let mut tools = Vec::new();
 
     if !run.format {
@@ -90,7 +96,7 @@ fn filter_tools(
                     mode,
                     careful,
                     out_config,
-                    &effective_ignore,
+                    ignore(&linter.tool),
                 )?);
             }
         }
@@ -102,7 +108,7 @@ fn filter_tools(
                 mode,
                 careful,
                 out_config,
-                &effective_ignore,
+                ignore(&formatter.tool),
             )?);
         }
     }
@@ -133,25 +139,29 @@ struct Config {
 }
 
 impl Config {
+    /// Find the files of each tool, and all files.
     fn collect_files(
         &self,
-        staged: bool,
-        vcs: bool,
-        only: &[String],
-        skip: &[String],
+        run: &cli::Run,
         out: &mut (impl Write + ?Sized),
-    ) -> Result<Vec<File>> {
-        collect::go(
+    ) -> Result<(Vec<tool::Tool>, Vec<File>)> {
+        // First, as the commands may also write files
+        let mut tools = list::resolve(&self.tools, &self.cwd, self.cores)?;
+        let files = collect::go(
             &self.cwd,
             &self.cache,
             self.progress_format,
             self.color,
             out,
-            only,
-            skip,
-            staged,
-            vcs,
-        )
+            &run.only_files,
+            &run.skip_files,
+            run.staged,
+            run.vcs,
+        )?;
+        if !run.staged && !run.vcs {
+            list::add_uncollected(&mut tools, &files, &run.only_files, &run.skip_files)?;
+        }
+        Ok((tools, files))
     }
 }
 
@@ -203,6 +213,7 @@ fn mk_config(
 
 fn run(
     config: &Config,
+    tools: &[tool::Tool],
     files: &[File],
     lints: &Warns,
     start_time: Option<time::Instant>,
@@ -216,7 +227,7 @@ fn run(
     } else {
         cache::HashCache::from_file(&cache_file, config.cache_size)?
     };
-    let plan_total = files.len() * config.tools.len();
+    let plan_total = files.len() * tools.len();
     let mut plan_progress = Progress::new(
         config.progress_format,
         Some(plan_total),
@@ -226,7 +237,7 @@ fn run(
     );
     let batches = plan::plan(
         &mut cache,
-        &config.tools,
+        tools,
         files,
         &config.refs,
         Some(config.config_path.as_path()),
@@ -325,18 +336,12 @@ pub(crate) fn go(
         Ok(true)
     } else {
         let config = mk_config(env, paths, out_config, run_cli, config)?;
-        let files = config.collect_files(
-            run_cli.staged,
-            run_cli.vcs,
-            &run_cli.only_files,
-            &run_cli.skip_files,
-            out,
-        )?;
+        let (tools, files) = config.collect_files(run_cli, out)?;
         let start_time = match run_cli.print_timings {
             cli::PrintTimings::None => None,
             cli::PrintTimings::Total => env.start_time,
         };
-        let result = run(&config, &files, lints, start_time, out);
+        let result = run(&config, &tools, &files, lints, start_time, out);
         #[cfg(debug_assertions)]
         if !config.no_cache {
             debug!("Running again to check cache");
@@ -345,7 +350,7 @@ pub(crate) fn go(
             drop(fs::create_dir_all(&debug_cache));
             let mut debug_config = config.clone();
             debug_config.cache = debug_cache;
-            let debug_result = run(&debug_config, &files, lints, None, &mut io::sink());
+            let debug_result = run(&debug_config, &tools, &files, lints, None, &mut io::sink());
             debug_assert!(
                 match (result.as_ref(), debug_result.as_ref()) {
                     (Ok(r1), Ok(r2)) => r1 == r2 || run_cli.fix,
@@ -386,14 +391,12 @@ fn watch(
     out: &mut (impl Write + Send),
 ) -> Result<bool> {
     let config = mk_config(env, paths, out_config, run_cli, config)?;
-    let files = config.collect_files(
-        run_cli.staged,
-        run_cli.vcs,
-        &run_cli.only_files,
-        &run_cli.skip_files,
-        out,
-    )?;
-    run(&config, &files, lints, Some(time::Instant::now()), out)?;
+    let mut collect_and_run = || {
+        let (tools, files) = config.collect_files(run_cli, out)?;
+        let start_time = Some(time::Instant::now());
+        run(&config, &tools, &files, lints, start_time, out)
+    };
+    collect_and_run()?;
 
     let initial_config_hash = paths
         .config
@@ -429,14 +432,10 @@ fn watch(
             clear_term();
             warn_if_config_changed(paths.config.as_deref(), initial_config_hash);
             thread::sleep(time::Duration::from_millis(20));
-            let files = config.collect_files(
-                run_cli.staged,
-                run_cli.vcs,
-                &run_cli.only_files,
-                &run_cli.skip_files,
-                out,
-            )?;
-            run(&config, &files, lints, Some(time::Instant::now()), out)?;
+            // E.g., a `files` command that fails while a file is being edited
+            if let Err(e) = collect_and_run() {
+                error!("{e:#}");
+            }
         }
         last_run = time::Instant::now();
     }
