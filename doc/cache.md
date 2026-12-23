@@ -22,6 +22,14 @@ There are two kinds of cache entry. They both include the following:
 
 [^env]: Variables that start with `EXE_` where `EXE` is the upper-cased version of the name of the tool binary.
 
+## Sharing a cache
+
+Several checkouts of a project (e.g., Git worktrees) can share a cache with
+`--cache`, even if Lūn runs in several of them at once. When runs overlap, the
+last one to finish wins: entries from the others can be lost, in which case
+those commands run again. The exception is `--ninja`, which writes its build
+file to the cache directory, so only one run at a time can use it.
+
 ## Caching strategy
 
 Essentially, Lūn operates with three "levels" of cache. From fastest to slowest:
