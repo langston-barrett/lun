@@ -22,7 +22,7 @@ fn gen_tool(options: &cli::Add) -> Result<String, anyhow::Error> {
             formatter.tool.cmd.clone_from(cmd);
         }
         if let Some(files) = &options.files {
-            formatter.tool.files = vec![files.clone()];
+            formatter.tool.files = vec![files.clone()].into();
         }
         if let Some(check) = &options.check {
             formatter.check = Some(check.clone());
@@ -43,7 +43,7 @@ fn gen_tool(options: &cli::Add) -> Result<String, anyhow::Error> {
             linter.tool.cmd.clone_from(cmd);
         }
         if let Some(files) = &options.files {
-            linter.tool.files = vec![files.clone()];
+            linter.tool.files = vec![files.clone()].into();
         }
         if let Some(config_path) = &options.config {
             linter.tool.configs = vec![config_path.clone()];

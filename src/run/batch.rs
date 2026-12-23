@@ -154,7 +154,7 @@ mod tests {
         Arc::new(tool::Tool {
             name: Some("test".to_string()),
             cmd: "test --".to_string(),
-            files: builder.build().unwrap(),
+            files: tool::Files::Globs(builder.build().unwrap()),
             ignore: None,
             args,
             caching: tool::Caching::Each,

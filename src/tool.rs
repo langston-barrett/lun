@@ -1,12 +1,52 @@
-use std::path::PathBuf;
+use std::{
+    collections::BTreeSet,
+    path::{Path, PathBuf},
+};
 
 use globset::GlobSet;
 
-use crate::{config::Args, file::Xxhash};
+use crate::{
+    config::Args,
+    file::{File, Xxhash},
+};
 
 /// Hash of command, config file content, and tool version
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Stamp(pub(crate) Xxhash);
+
+/// Which files a tool operates on
+#[derive(Clone, Debug)]
+pub(crate) enum Files {
+    Globs(GlobSet),
+    /// Command that prints the files, replaced by `Listed` in `run::list`
+    Cmd(String),
+    Listed {
+        paths: BTreeSet<PathBuf>,
+        /// Those of `paths` that Lūn didn't collect (e.g., because they're in
+        /// `.gitignore`)
+        uncollected: Vec<File>,
+    },
+}
+
+impl Files {
+    pub(crate) fn is_match(&self, path: &Path) -> bool {
+        match self {
+            Files::Globs(globs) => globs.is_match(path),
+            Files::Cmd(_) => {
+                debug_assert!(false, "`files` command was not run");
+                false
+            }
+            Files::Listed { paths, .. } => paths.contains(path),
+        }
+    }
+
+    pub(crate) fn uncollected(&self) -> &[File] {
+        match self {
+            Files::Listed { uncollected, .. } => uncollected,
+            Files::Globs(_) | Files::Cmd(_) => &[],
+        }
+    }
+}
 
 /// What a cache entry stands for
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -24,7 +64,7 @@ pub(crate) enum Caching {
 pub(crate) struct Tool {
     pub(crate) name: Option<String>,
     pub(crate) cmd: String,
-    pub(crate) files: GlobSet,
+    pub(crate) files: Files,
     pub(crate) ignore: Option<GlobSet>,
     pub(crate) args: Args,
     pub(crate) caching: Caching,

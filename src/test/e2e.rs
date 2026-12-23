@@ -574,6 +574,31 @@ fn ux_err_cache_together_one() {
 }
 
 #[test]
+fn files_cmd() {
+    test_file("files-cmd");
+}
+
+#[test]
+fn files_cmd_ignored() {
+    test_file("files-cmd-ignored");
+}
+
+#[test]
+fn files_cmd_writes() {
+    test_file("files-cmd-writes");
+}
+
+#[test]
+fn ux_err_files_cmd_fail() {
+    test_file("ux-err-files-cmd-fail");
+}
+
+#[test]
+fn ux_err_files_cmd_missing() {
+    test_file("ux-err-files-cmd-missing");
+}
+
+#[test]
 fn all_e2e_files_have_tests() {
     // Read the e2e.rs source to find all test_file("...") calls
     let source = fs::read_to_string("src/test/e2e.rs").expect("Failed to read e2e.rs");

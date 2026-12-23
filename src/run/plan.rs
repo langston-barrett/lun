@@ -133,7 +133,8 @@ fn tool_commands<C: cache::Cache + ?Sized, W: Write + ?Sized>(
     progress: &mut Progress<'_, W>,
 ) -> Option<cmd::Command> {
     debug!("Planning for {}", tool.display_name());
-    debug_assert!(!files.is_empty());
+    let mut uncollected = tool.files.uncollected().to_vec();
+    uncollected.retain(|f| is_match(tool, f, cwd));
     if tool.caching != tool::Caching::Each {
         let matching = files
             .iter_mut()
@@ -142,6 +143,7 @@ fn tool_commands<C: cache::Cache + ?Sized, W: Write + ?Sized>(
                 progress.write("Planning");
                 is_match(tool, f, cwd)
             })
+            .chain(uncollected.iter_mut())
             .collect();
         return set_command(cache, mtime_enabled, tool.clone(), matching);
     }
@@ -150,9 +152,12 @@ fn tool_commands<C: cache::Cache + ?Sized, W: Write + ?Sized>(
     let mut any_needed = false;
     let files = files
         .iter_mut()
-        .filter_map(|f| {
+        .inspect(|_| {
             progress.increment();
             progress.write("Planning");
+        })
+        .chain(uncollected.iter_mut())
+        .filter_map(|f| {
             if is_match(&tool, f, cwd) {
                 let needed = need_file(cache, &refs, mtime_enabled, &tool, f);
                 any_needed |= needed;
@@ -195,7 +200,7 @@ pub(crate) fn plan<C: cache::Cache + ?Sized, W: Write + ?Sized>(
     progress: &mut Progress<'_, W>,
 ) -> Vec<batch::Batch> {
     debug!("Collected {} files", files.len());
-    if files.is_empty() {
+    if files.is_empty() && tools.iter().all(|t| t.files.uncollected().is_empty()) {
         return Vec::new();
     }
     let refs = match config_path {
