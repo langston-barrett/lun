@@ -2,7 +2,9 @@
 
 <!-- https://keepachangelog.com/en/1.0.0/ -->
 
-## [Unreleased]
+## [0.14.0] - 2026-12-23
+
+[0.14.0]: https://github.com/langston-barrett/lun/releases/tag/v0.14.0
 
 ### Added
 
@@ -15,6 +17,9 @@
 
 - Run commands that have exactly one argument, even if it isn't a file
 - Don't read a cache that another run has only half written
+- Run formatters and fixers again if a problem that they fixed comes back
+- Don't cache a file as unchanged from `refs` if `git` fails
+- Only run on staged files with `--staged`, instead of on all files
 
 ## [0.13.0] - 2026-02-26
 
