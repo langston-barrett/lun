@@ -2,7 +2,6 @@ use std::{
     env, fs,
     io::Write,
     path::{Path, PathBuf},
-    process,
 };
 
 use anyhow::{Context as _, Result};
@@ -10,13 +9,13 @@ use ignore::WalkBuilder;
 use tracing::debug;
 
 use crate::{
-    file,
+    file, git,
     progress::{Format, Progress},
     run::filter,
 };
 
 fn get_staged(root: &Path) -> Result<Vec<PathBuf>> {
-    let output = process::Command::new("git")
+    let output = git::command()
         .args(["diff", "--cached", "--name-only", "--diff-filter=ACMR"])
         .current_dir(root)
         .output()
@@ -45,7 +44,7 @@ fn get_staged(root: &Path) -> Result<Vec<PathBuf>> {
 }
 
 fn get_vcs_files(root: &Path) -> Result<Vec<PathBuf>> {
-    let output = process::Command::new("git")
+    let output = git::command()
         .args(["ls-files", "--exclude-standard"])
         .current_dir(root)
         .output()

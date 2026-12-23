@@ -20,8 +20,20 @@ impl From<String> for Ref {
     }
 }
 
+/// Command to run `git`.
+///
+/// Git sets variables like `GIT_INDEX_FILE` for hooks. They're kept, so that
+/// `--staged` sees what is about to be committed.
+pub(crate) fn command() -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = std::process::Command::new("git");
+    #[cfg(test)]
+    crate::test::clear_git_env(&mut cmd);
+    cmd
+}
+
 fn file_content_in_branch(path: &Path, branch: &Ref) -> Result<Option<Vec<u8>>> {
-    let output = std::process::Command::new("git")
+    let output = command()
         .args(["show", &format!("{}:{}", branch, path.display())])
         .output()
         .with_context(|| format!("Failed to execute git show {}:{}", branch, path.display()))?;

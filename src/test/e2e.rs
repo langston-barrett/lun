@@ -212,6 +212,12 @@ fn update_expected_output(path: &Path, line_start: usize, new_output: &str) -> R
     Ok(())
 }
 
+fn sh() -> std::process::Command {
+    let mut cmd = std::process::Command::new("sh");
+    super::clear_git_env(&mut cmd);
+    cmd
+}
+
 /// Run a single e2e test
 pub(super) fn run_test(test_path: &Path, ansi_mode: bool) -> Result<()> {
     let test_case = parse_test_file(test_path)?;
@@ -230,7 +236,7 @@ pub(super) fn run_test(test_path: &Path, ansi_mode: bool) -> Result<()> {
 
     // Run setup commands
     for setup_cmd in &test_case.setup_commands {
-        let output = std::process::Command::new("sh")
+        let output = sh()
             .arg("-c")
             .arg(setup_cmd)
             .current_dir(temp_path)
@@ -274,7 +280,7 @@ pub(super) fn run_test(test_path: &Path, ansi_mode: bool) -> Result<()> {
             )?;
         } else {
             // Shell command: run via sh -c
-            let output = std::process::Command::new("sh")
+            let output = sh()
                 .arg("-c")
                 .arg(&command.raw)
                 .current_dir(temp_path)
