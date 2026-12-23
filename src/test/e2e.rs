@@ -449,6 +449,16 @@ fn args_none_no_needed_files() {
 }
 
 #[test]
+fn args_none_one_word() {
+    test_file("args-none-one-word");
+}
+
+#[test]
+fn file_gone() {
+    test_file("file-gone");
+}
+
+#[test]
 fn gitignore() {
     test_file("gitignore");
 }
