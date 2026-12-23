@@ -38,6 +38,7 @@ Each linter is defined in a `[[linter]]` table array.
   - `"many"`: Multiple files per invocation (for parallelism)
   - `"all"`: All matching files must be passed in a single invocation
 
+- `cache_together` (boolean, default: `false`): Cache the result for all files together, rather than for each file (see [Caching](cache.md#caching-files-together)).
 - `include_unchanged` (boolean, default: `false`): Whether to include unchanged files (files that haven't been modified since the last successful run). Set to `true` for tools that need to see all relevant files, not just changed ones.
 
 - `configs` (array of strings, default: `[]`): Paths to configuration files that affect linter behavior. Changes to these files invalidate the cache.
@@ -59,6 +60,7 @@ Each formatter is defined in a `[[formatter]]` table array.
   - `"many"`: Multiple files per invocation (for parallelism)
   - `"all"`: All matching files must be passed in a single invocation
 
+- `cache_together` (boolean, default: `false`): Cache the result for all files together, rather than for each file (see [Caching](cache.md#caching-files-together)).
 - `include_unchanged` (boolean, default: `false`): Whether to include unchanged files (files that haven't been modified since the last successful run). Set to `true` for tools that need to see all relevant files, not just changed ones.
 
 - `configs` (array of strings, default: `[]`): Paths to configuration files that affect formatter behavior. Changes to these files invalidate the cache.
@@ -95,6 +97,7 @@ Available fields (all optional except `name`):
 - `files` (array of strings, optional): Override the file patterns.
 - `ignore` (array of strings, optional): Override the ignore patterns.
 - `args` (string, optional): Override how file paths are passed (`"none"`, `"one"`, `"many"`, or `"all"`).
+- `cache_together` (boolean, optional): Override whether to cache files together.
 - `include_unchanged` (boolean, optional): Override whether to include unchanged files.
 - `configs` (array of strings, optional): Override the configuration file paths.
 - `cd` (string, optional): Override the working directory.

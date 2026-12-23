@@ -18,6 +18,7 @@ use crate::config::Args;
 use crate::file;
 use crate::progress::{Format, Progress};
 use crate::run::{batch, cmd, report};
+use crate::tool;
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn exec(
@@ -143,7 +144,7 @@ fn exec_batch(
     }));
     remaining.fetch_sub(1, Ordering::Relaxed);
     let hashes = if success {
-        done(batch.cmd, mtime_enabled)
+        cmd_cache_keys(&batch.cmd, mtime_enabled)
     } else {
         Vec::new()
     };
@@ -363,7 +364,7 @@ fn reread_file(path: &Path, old_mtime: &file::Stamp) -> Reread {
 pub(super) fn cache_keys(
     out: &mut Vec<cache::KeyHash>,
     cmd_file: &file::File,
-    tool: &crate::tool::Tool,
+    tool: &tool::Tool,
     mtime_enabled: bool,
 ) {
     let fresh;
@@ -388,8 +389,44 @@ pub(super) fn cache_keys(
     }
 }
 
-fn done(cmd: cmd::Command, mtime_enabled: bool) -> Vec<cache::KeyHash> {
+/// Compute the cache keys for all files of a tool together after it has run.
+///
+/// Returns no keys if a file changed in the meantime (unless that's what the
+/// tool is for): it isn't known which version the tool saw.
+fn set_cache_keys(cmd: &cmd::Command, mtime_enabled: bool) -> Vec<cache::KeyHash> {
     let tool = &cmd.tool;
+    let mut files = Vec::with_capacity(cmd.files.len());
+    for f in &cmd.files {
+        match reread_file(&f.path, &f.mtime_stamp) {
+            Reread::Unchanged => files.push(f.clone()),
+            Reread::Modified(fresh)
+                if tool.modifies_files || fresh.content_stamp() == f.content_stamp() =>
+            {
+                files.push(fresh);
+            }
+            Reread::Modified(_) | Reread::Failed => {
+                debug!("{}: changed while the tool ran", f.path.display());
+                return Vec::new();
+            }
+        }
+    }
+    let content_key = cache::Key::from_set(files.iter().map(file::File::content_stamp), tool);
+    let mut hashes = vec![cache::KeyHash::from(&content_key)];
+    if mtime_enabled {
+        let mtime_key = cache::Key::from_set(files.iter().map(file::File::mtime_stamp), tool);
+        hashes.push(cache::KeyHash::from(&mtime_key));
+    }
+    hashes
+}
+
+/// Compute the cache keys to save after a command has succeeded.
+fn cmd_cache_keys(cmd: &cmd::Command, mtime_enabled: bool) -> Vec<cache::KeyHash> {
+    let tool = &cmd.tool;
+    match tool.caching {
+        tool::Caching::Each => {}
+        tool::Caching::Together => return set_cache_keys(cmd, mtime_enabled),
+        tool::Caching::Partial => return Vec::new(),
+    }
     let mut hashes = Vec::with_capacity(if mtime_enabled {
         cmd.files.len() * 2
     } else {

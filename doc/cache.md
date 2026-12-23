@@ -50,3 +50,24 @@ In detail, for each (file, tool) pair, Lūn does the following:
   files).
 - If successful, it saves a content entry for the pair. If `mtime` is enabled,
   it also saves an `mtime` entry.
+
+## Caching files together
+
+By default, each file has its own cache entry. That is right for tools that
+check files one by one, but not for tools whose result depends on several files
+at once, such as tests. If a test passes with a new `x` and an old `y`, and then
+with an old `x` and a new `y`, both new files have cache entries, so the test is
+skipped when both are new, even though it never ran on that combination. This
+can happen after merging two branches.
+
+With `cache_together = true`, a tool has a single entry for all of its files. It
+is skipped only if it has succeeded on exactly these files with this content.
+When it does run, it runs once, on all of its files. Such tools
+
+- don't use `refs`,
+- neither use nor fill the cache if only some files are considered, i.e., with
+  `--staged`, `--vcs`, `--only-files`, or `--skip-files`, and
+- can't have `args = "one"`.
+
+This is not reliable with `--ninja`, see
+[#299](https://github.com/langston-barrett/lun/issues/299).
