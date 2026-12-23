@@ -189,6 +189,9 @@ pub(crate) struct Tool {
     pub(crate) args: Args,
     #[serde(default)]
     #[serde(skip_serializing_if = "default")]
+    pub(crate) cache_together: bool,
+    #[serde(default)]
+    #[serde(skip_serializing_if = "default")]
     pub(crate) include_unchanged: bool,
     #[serde(default)]
     #[serde(skip_serializing_if = "default")]
@@ -237,6 +240,9 @@ pub(crate) struct KnownTool {
     pub(crate) args: Option<Args>,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) cache_together: Option<bool>,
+    #[serde(default)]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) include_unchanged: Option<bool>,
     #[serde(default)]
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -266,6 +272,9 @@ impl KnownTool {
         if let Some(args) = self.args {
             linter.tool.args = args;
         }
+        if let Some(cache_together) = self.cache_together {
+            linter.tool.cache_together = cache_together;
+        }
         if let Some(include_unchanged) = self.include_unchanged {
             linter.tool.include_unchanged = include_unchanged;
         }
@@ -292,6 +301,9 @@ impl KnownTool {
         }
         if let Some(args) = self.args {
             formatter.tool.args = args;
+        }
+        if let Some(cache_together) = self.cache_together {
+            formatter.tool.cache_together = cache_together;
         }
         if let Some(include_unchanged) = self.include_unchanged {
             formatter.tool.include_unchanged = include_unchanged;
@@ -344,6 +356,19 @@ fn build_tool_stamp(tool: &Tool, cmd: &str, careful: bool) -> Result<tool::Stamp
     Ok(tool::Stamp(file::Xxhash(hasher.digest128())))
 }
 
+fn build_caching(tool: &Tool) -> Result<tool::Caching> {
+    if !tool.cache_together {
+        return Ok(tool::Caching::Each);
+    }
+    if tool.args == Args::One {
+        anyhow::bail!(
+            "`cache_together` conflicts with `args = \"one\"` for `{}`",
+            tool.name.as_ref().unwrap_or(&tool.cmd)
+        );
+    }
+    Ok(tool::Caching::Together)
+}
+
 fn build_tool_globsets(
     tool: &Tool,
     global_ignore: &[String],
@@ -379,6 +404,7 @@ impl Linter {
 
         let (files, ignore) = build_tool_globsets(&self.tool, global_ignore)?;
         let stamp = build_tool_stamp(&self.tool, &cmd, careful)?;
+        let caching = build_caching(&self.tool)?;
 
         Ok(tool::Tool {
             name: self.tool.name,
@@ -386,6 +412,7 @@ impl Linter {
             files,
             ignore,
             args: self.tool.args,
+            caching,
             include_unchanged: self.tool.include_unchanged,
             stamp,
             cd: self.tool.cd,
@@ -418,6 +445,7 @@ impl Formatter {
 
         let (files, ignore) = build_tool_globsets(&self.tool, global_ignore)?;
         let stamp = build_tool_stamp(&self.tool, &cmd, careful)?;
+        let caching = build_caching(&self.tool)?;
 
         Ok(tool::Tool {
             name: self.tool.name,
@@ -425,6 +453,7 @@ impl Formatter {
             files,
             ignore,
             args: self.tool.args,
+            caching,
             include_unchanged: self.tool.include_unchanged,
             stamp,
             cd: self.tool.cd,

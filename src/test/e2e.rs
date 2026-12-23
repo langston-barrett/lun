@@ -559,6 +559,21 @@ fn format_cache() {
 }
 
 #[test]
+fn cache_together() {
+    test_file("cache-together");
+}
+
+#[test]
+fn cache_together_modified() {
+    test_file("cache-together-modified");
+}
+
+#[test]
+fn ux_err_cache_together_one() {
+    test_file("ux-err-cache-together-one");
+}
+
+#[test]
 fn all_e2e_files_have_tests() {
     // Read the e2e.rs source to find all test_file("...") calls
     let source = fs::read_to_string("src/test/e2e.rs").expect("Failed to read e2e.rs");

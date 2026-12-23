@@ -8,6 +8,7 @@
 
 - Add `clang-format` to known formatters
 - Add `clang-tidy` to known linters
+- Add `cache_together` to cache the result for all files of a tool together
 
 ### Fixed
 

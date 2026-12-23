@@ -32,6 +32,21 @@ impl Key {
         }
     }
 
+    /// Key for all of a tool's files together, given the stamp of each in the order
+    /// in which they're passed to the tool
+    pub(crate) fn from_set(stamps: impl Iterator<Item = file::Stamp>, tool: &tool::Tool) -> Self {
+        let mut hasher = Xxh3::new();
+        hasher.update(b"set");
+        hasher.update(&[tool.args as u8]);
+        for stamp in stamps {
+            hasher.update(&stamp.0.0.to_le_bytes());
+        }
+        Self {
+            stamp: file::Stamp(file::Xxhash(hasher.digest128())),
+            tool_stamp: tool.stamp,
+        }
+    }
+
     pub(crate) fn from_mtime(file: &file::File, tool: &tool::Tool) -> Self {
         Self {
             stamp: file.mtime_stamp(),

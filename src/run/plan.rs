@@ -10,7 +10,7 @@ use crate::{
     tool,
 };
 
-fn is_match(tool: &Arc<tool::Tool>, f: &files::File, cwd: &Path) -> bool {
+fn is_match(tool: &tool::Tool, f: &files::File, cwd: &Path) -> bool {
     let path = f.path.as_path();
     if !tool.files.is_match(path) {
         return false;
@@ -79,6 +79,50 @@ fn need_file<C: cache::Cache + ?Sized>(
     }
 }
 
+/// Plan a tool that caches its files together: it runs on all or none of them.
+///
+/// `refs` are not consulted: they can't tell whether a file was deleted.
+fn set_command<C: cache::Cache + ?Sized>(
+    cache: &mut C,
+    mtime_enabled: bool,
+    mut tool: tool::Tool,
+    mut files: Vec<&mut files::File>,
+) -> Option<cmd::Command> {
+    if files.is_empty() {
+        return None;
+    }
+    // The tool may depend on the order of its arguments.
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    if tool.caching == tool::Caching::Together {
+        let mtime_key = mtime_enabled
+            .then(|| cache::Key::from_set(files.iter().map(|f| f.mtime_stamp()), &tool));
+        if let Some(key) = &mtime_key
+            && !cache.needed(key)
+        {
+            debug!("not needed: {} (mtime)", tool.display_name());
+            return None;
+        }
+        let read = files.iter_mut().try_for_each(|f| f.fill_content_stamp());
+        if let Err(e) = read {
+            debug!("not using the cache for {}: {e}", tool.display_name());
+            tool.caching = tool::Caching::Partial;
+        } else {
+            let content_key = cache::Key::from_set(files.iter().map(|f| f.content_stamp()), &tool);
+            if !cache.needed(&content_key) {
+                debug!("not needed: {} (content)", tool.display_name());
+                if let Some(key) = &mtime_key {
+                    cache.done(key);
+                }
+                return None;
+            }
+        }
+    }
+    Some(cmd::Command {
+        tool: Arc::new(tool),
+        files: files.into_iter().map(|f| f.clone()).collect(),
+    })
+}
+
 fn tool_commands<C: cache::Cache + ?Sized, W: Write + ?Sized>(
     tool: &tool::Tool,
     files: &mut [files::File],
@@ -90,6 +134,17 @@ fn tool_commands<C: cache::Cache + ?Sized, W: Write + ?Sized>(
 ) -> Option<cmd::Command> {
     debug!("Planning for {}", tool.display_name());
     debug_assert!(!files.is_empty());
+    if tool.caching != tool::Caching::Each {
+        let matching = files
+            .iter_mut()
+            .filter(|f| {
+                progress.increment();
+                progress.write("Planning");
+                is_match(tool, f, cwd)
+            })
+            .collect();
+        return set_command(cache, mtime_enabled, tool.clone(), matching);
+    }
     let tool = Arc::new(tool.clone());
     let refs = git::unchanged_refs_all(&tool.configs, refs);
     let mut any_needed = false;
@@ -159,7 +214,10 @@ pub(crate) fn plan<C: cache::Cache + ?Sized, W: Write + ?Sized>(
             );
             continue;
         };
-        debug_assert!(cmd.files.iter().all(|f| f.content_stamp.is_some()));
+        debug_assert!(
+            cmd.tool.caching == tool::Caching::Partial
+                || cmd.files.iter().all(|f| f.content_stamp.is_some())
+        );
         commands.push(cmd);
     }
     batch::create_jobs(commands, cores, no_batch)

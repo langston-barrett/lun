@@ -171,7 +171,14 @@ fn mk_config(
         config.refs.clone()
     };
     let mtime = config.mtime && !run.no_mtime;
-    let tools = filter_tools(run, config, mode, out_config)?;
+    let mut tools = filter_tools(run, config, mode, out_config)?;
+    if run.staged || run.vcs || !run.only_files.is_empty() || !run.skip_files.is_empty() {
+        for tool in &mut tools {
+            if tool.caching == tool::Caching::Together {
+                tool.caching = tool::Caching::Partial;
+            }
+        }
+    }
     Ok(Config {
         refs,
         cache: paths.cache.clone(),

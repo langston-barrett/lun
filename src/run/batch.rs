@@ -2,7 +2,7 @@ use std::{cmp::Reverse, num::NonZero, process};
 
 use tracing::debug;
 
-use crate::{config::Args, file, run::cmd};
+use crate::{config::Args, file, run::cmd, tool};
 
 #[derive(Debug)]
 pub(super) struct Batch {
@@ -69,12 +69,17 @@ fn one_per_file(cmd: cmd::Command) -> Vec<Batch> {
         .collect()
 }
 
+/// Whether the tool is run just once, no matter how many files it has
+fn is_single(tool: &tool::Tool) -> bool {
+    matches!(tool.args, Args::None | Args::All) || tool.caching != tool::Caching::Each
+}
+
 fn unbatch(cmd: cmd::Command) -> Vec<Batch> {
     if cmd.files.is_empty() {
         return Vec::new();
     }
     // TODO: Is this Args::None case right?
-    if cmd.tool.args == Args::None || cmd.tool.args == Args::All {
+    if is_single(&cmd.tool) {
         return vec![Batch::one_of_one(cmd)];
     }
     one_per_file(cmd)
@@ -87,7 +92,7 @@ fn batch(mut cmd: cmd::Command, cores: NonZero<usize>) -> Vec<Batch> {
     }
     let cores = cores.get();
     // TODO: Is this Args::None case right?
-    if cmd.tool.args == Args::None || cmd.tool.args == Args::All {
+    if is_single(&cmd.tool) {
         return vec![Batch::one_of_one(cmd)];
     }
     if cmd.tool.args == Args::One {
@@ -152,6 +157,7 @@ mod tests {
             files: builder.build().unwrap(),
             ignore: None,
             args,
+            caching: tool::Caching::Each,
             include_unchanged: false,
             stamp: tool::Stamp(file::Xxhash(0)),
             cd: None,

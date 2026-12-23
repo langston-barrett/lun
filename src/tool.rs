@@ -8,6 +8,18 @@ use crate::{config::Args, file::Xxhash};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Stamp(pub(crate) Xxhash);
 
+/// What a cache entry stands for
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Caching {
+    /// One file
+    Each,
+    /// All of the tool's files
+    Together,
+    /// Like `Together`, but some of the tool's files are missing (e.g., because
+    /// of `--staged`) or can't be read, so the cache can't be used.
+    Partial,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct Tool {
     pub(crate) name: Option<String>,
@@ -15,6 +27,7 @@ pub(crate) struct Tool {
     pub(crate) files: GlobSet,
     pub(crate) ignore: Option<GlobSet>,
     pub(crate) args: Args,
+    pub(crate) caching: Caching,
     pub(crate) include_unchanged: bool,
     pub(crate) stamp: Stamp,
     pub(crate) cd: Option<PathBuf>,
